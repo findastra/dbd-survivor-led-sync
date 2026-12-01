@@ -158,8 +158,8 @@ ul.devices li.add button:hover,ul.devices li.add button:focus-visible{text-decor
 .add-steps{margin:0 0 0 20px;padding:0;font-size:12.5px;line-height:1.45;color:var(--dim)}.add-steps b{color:var(--soft);font-weight:700}
 .add-steps code{background:#11131a;border-radius:4px;padding:0 4px;font-size:12px;color:var(--soft)}
 .add-row{display:flex;gap:6px}
-.name-row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12.5px;color:var(--dim)}.name-row input{background:#11131a;color:var(--ink);border:1px solid var(--card-line);border-radius:6px;padding:2px 4px;font:inherit;font-size:13px;width:min(220px,60vw)}
-.add-fields input[hidden]{display:none}
+.name-row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12.5px;color:var(--dim)}.name-row input{background:#11131a;color:var(--ink);border:1px solid var(--card-line);border-radius:6px;padding:2px 4px;font:inherit;font-size:13px;width:min(220px,60vw)}
+.add-fields input[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -595,6 +595,9 @@ build(); fill(); draw();
 // Your devices. The program finds what it can light on this PC by itself (Govee lights, Corsair devices through iCUE, an
 // APC64, Razer Chroma), and you can add your own. Hover a pill and press × to take it off your list; "+ Add your own
 // device" adds one with plain steps for its brand; "+ Request another device" emails a request for one it can't light.
+// Where the installer puts the program (Run box understands %LOCALAPPDATA%). It was never defined, so the line in the
+// Corsair steps stopped the whole devices script and no pill or + button showed (2026-12-01).
+const PROGRAM_FOLDER = '%LOCALAPPDATA%\\Programs\\DBD Survivor LED Sync';
 const KINDS_OF_DEVICE = ['keyboard', 'mouse', 'mouse pad', 'headset', 'microphone', 'speaker', 'LED strip', 'light bar', 'lamp', 'fan', 'drum pad'];
 const BRANDS = {
   govee: ['Govee (LED strips, light bars, lamps)', 'This program finds Govee lights by itself. To set one up:', [
