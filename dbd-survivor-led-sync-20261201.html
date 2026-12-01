@@ -22,20 +22,22 @@ h1{font-size:19px;margin:0;letter-spacing:.02em;white-space:nowrap}
 .seizure small{color:var(--soft);font-size:12px}
 
 
-.astra-footer{display:grid;justify-items:center;gap:8px;text-align:center;font-size:13px;padding:14px 16px 16px;margin-top:6px;width:100%;position:relative}
+/* Astra's unified footer, as on the Anthropic IPO page (2026-12-01): a red line edge to edge, monospace titles, the
+   sparkles either side of the photostar, and the footer at the bottom of the window. */
+body{min-height:100vh;display:flex;flex-direction:column}
+body>main{flex:1 0 auto;width:100%;box-sizing:border-box;align-content:start}
+.astra-footer{padding:12px 22px 14px;border-top:1px solid var(--red);color:var(--ink);width:100%;box-sizing:border-box;margin-top:10px}
 .ask-model{margin:-4px 0 4px;color:var(--soft)}
-.astra-footer::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:min(1072px,calc(100% - 28px));height:1px;background:var(--red)}
-.footer-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 18px}
-.footer-group{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px}
-.footer-group::before,.footer-sparkle{content:"✦";color:var(--red);font-size:12px;line-height:1;margin-right:8px}
-.footer-by::before{content:none}
-.footer-sparkle{margin:0 -8px 0 0}
-.footer-title{font-weight:600;letter-spacing:.02em}
+.astra-footer .footer-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 18px}
+.astra-footer .footer-group{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px}
+.astra-footer .footer-sparkle{display:none}
+.footer-title{font:600 14px ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.02em}
 .footer-icons{display:inline-flex;gap:4px}
-.footer-icons a{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:8px;color:var(--ink);text-decoration:none}
-.footer-icons a:hover{background:rgba(255,255,255,.1)}
+.footer-icons a{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:6px;color:var(--ink);text-decoration:none}
+.footer-icons a:hover,.footer-icons a:focus-visible{background:#ffffff1f}
 .footer-icons svg{width:22px;height:22px;fill:currentColor}
-.footer-star{display:block;line-height:0}
+.astra-footer .footer-star{display:inline-flex;align-items:center;gap:18px;line-height:0}
+.astra-footer .footer-star::before,.astra-footer .footer-star::after{content:"✦"/"";color:var(--red);font-size:12px;line-height:1}
 .footer-star img{width:48px;height:48px}
 .said:empty{display:none}
 h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:0;font-weight:600}
@@ -236,6 +238,9 @@ const inTool = false;
 function tell() {}
 
 const ON_THIS_PC = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && location.protocol === 'http:';
+// Opened as a file (double-clicked in its folder, 2026-12-01: the page showed nothing): if the program is running, go to
+// its own address, where the page works; otherwise the line under the title says to start it.
+if (location.protocol === 'file:') fetch('http://127.0.0.1:38790/', { mode: 'no-cors', cache: 'no-store' }).then(() => location.replace('http://127.0.0.1:38790/'), () => {});
 let HELPER = ON_THIS_PC ? location.origin : null, lastFind = 0;
 function findHelper() { lastFind = Date.now(); HELPER = ON_THIS_PC ? location.origin : null; return Promise.resolve(); }
 async function ask(path, body) {
