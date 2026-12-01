@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DBD Survivor LED Sync</title>
+<style>
+:root{color-scheme:dark;--bg:#050507;--card:rgba(255,255,255,.045);--card-line:rgba(255,255,255,.10);--ink:#f2f5f8;--soft:#c3ccd5;--dim:#9aa6b2;
+  --cyan:#00e5ff;--amber:#ffc23d;--red:#ff2a2a;--c:#ff2a2a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif}
+main{padding:14px;display:grid;gap:12px;max-width:1100px;margin:0 auto}
+h1{font-size:19px;margin:0;letter-spacing:.02em;white-space:nowrap}
+
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+
+#dbdModes .chip{height:40px;padding:0 18px;font-size:14px}
+.seizure{margin-left:auto;display:flex;align-items:center;gap:9px;height:40px;padding:0 12px 0 8px;border-radius:10px;border:1px solid #ffd400;background:rgba(255,212,0,.08)}
+.seizure svg{width:30px;height:27px;flex:none}
+.seizure span{display:grid;line-height:1.15}
+.seizure b{color:#ffd400;font-size:13px;font-weight:700}
+.seizure small{color:var(--soft);font-size:12px}
+
+
+.astra-footer{display:grid;justify-items:center;gap:8px;text-align:center;font-size:13px;padding:14px 16px 16px;margin-top:6px;width:100%;position:relative}
+.ask-model{margin:-4px 0 4px;color:var(--soft)}
+.astra-footer::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:min(1072px,calc(100% - 28px));height:1px;background:var(--red)}
+.footer-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 18px}
+.footer-group{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px}
+.footer-group::before,.footer-sparkle{content:"✦";color:var(--red);font-size:12px;line-height:1;margin-right:8px}
+.footer-by::before{content:none}
+.footer-sparkle{margin:0 -8px 0 0}
+.footer-title{font-weight:600;letter-spacing:.02em}
+.footer-icons{display:inline-flex;gap:4px}
+.footer-icons a{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:8px;color:var(--ink);text-decoration:none}
+.footer-icons a:hover{background:rgba(255,255,255,.1)}
+.footer-icons svg{width:22px;height:22px;fill:currentColor}
+.footer-star{display:block;line-height:0}
+.footer-star img{width:48px;height:48px}
+.said:empty{display:none}
+h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:0;font-weight:600}
+h3{font-size:14px;font-weight:650;margin:0;color:var(--ink)}
+p{margin:0}
+a{color:var(--cyan)}
+button{font:inherit;cursor:pointer;color:var(--ink)}
+[hidden]{display:none!important}
+.chip{font-size:13px;display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:5px 12px;
+  border:1px solid var(--card-line);background:rgba(255,255,255,.03)}
+.chip:hover{border-color:rgba(255,255,255,.28)}
+.chip[aria-pressed=true]{border-color:var(--red);background:rgba(255,20,20,.16);color:#ffd6d6;box-shadow:0 0 0 2px var(--red),0 0 14px rgba(255,20,20,.4)}
+.chip.end{color:var(--soft);border-style:dashed}
+.why{color:var(--amber);font-size:12px;line-height:1.25;display:block}
+.why:empty{display:none}
+.unused>:not(.why){opacity:.4}
+.quiet{font-size:13px;border-radius:999px;padding:6px 14px;border:1px solid var(--card-line);background:transparent;color:var(--soft)}
+.quiet:hover{color:var(--ink);border-color:rgba(255,255,255,.28)}
+.go{font-weight:700;border:0;border-radius:999px;padding:9px 20px;background:var(--c);color:#050507;
+  box-shadow:0 0 18px color-mix(in srgb,var(--c) 55%,transparent)}
+.go[aria-checked=true]{background:transparent;color:var(--ink);border:2px solid var(--c)}
+.said{color:var(--amber);font-size:13px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+
+.stage{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;align-items:center;padding:12px 14px;border-radius:18px;background:var(--card);border:1px solid var(--card-line)}
+.dot{width:96px;height:96px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px rgba(255,255,255,.06),0 0 36px color-mix(in srgb,var(--c) 70%,transparent);
+  display:grid;place-items:center;text-align:center;color:#050507;font-weight:700;font-size:13px;line-height:1.15;padding:6px;overflow-wrap:anywhere}
+.stage.off .dot{background:#2c333a;box-shadow:0 0 0 4px rgba(255,255,255,.06);color:var(--dim)}
+.side{display:grid;gap:6px;min-width:0}
+.hear{color:var(--soft);font-size:14px}
+.hear.red{color:#ff9d9d}
+.hear.no{color:var(--amber)}
+
+.card{padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--card-line);display:grid;gap:8px}
+.hint{color:var(--dim);font-size:12.5px;line-height:1.3}
+ul.devices{display:flex;flex-wrap:nowrap;gap:5px;list-style:none;margin:8px 0 10px;padding:0;overflow-x:auto;scrollbar-width:none}
+ul.devices::-webkit-scrollbar{display:none}
+ul.devices li.add{padding:0;border-style:dashed}
+ul.devices li.add a{display:block;color:#000;font-weight:800;text-decoration:none;padding:3px 12px}
+ul.devices li.add a:hover,ul.devices li.add a:focus-visible{text-decoration:underline}
+
+ul.devices li{flex:none;padding:2px 10px;border-radius:999px;border:1px solid var(--card-line);background:rgba(255,255,255,.03);color:var(--soft);font-size:12.5px;line-height:1.5;white-space:nowrap}
+
+ul.devices{flex-wrap:wrap!important;overflow:visible!important}
+ul.devices li{background:#ff3b3b;border-color:#ff3b3b;color:#000;font-weight:800;font-size:13.5px;letter-spacing:.01em;padding:3px 12px}
+
+ul.devices li i{font-style:normal;font-weight:500;color:rgba(0,0,0,.62);margin-left:3px}
+ul.devices li.add{background:var(--red);border-style:solid;border-color:var(--red)}
+
+.chart tr.section td{color:#d4141c!important;border-bottom-color:rgba(212,20,28,.5)!important}
+.chart tr.group td,.chart tr.group.sub td{color:#b3121a!important}
+.chart tr.group.sub td{font-size:13.5px!important}
+
+h2{font-size:13.5px;font-weight:700;letter-spacing:.08em}.chips{display:flex;flex-wrap:wrap;gap:6px}
+.switch{display:grid;gap:2px;color:var(--soft);font-size:14px}
+.switch input{width:18px;height:18px;vertical-align:-3px;accent-color:var(--red);margin-right:6px}
+.eyes{display:grid;gap:3px}
+
+.chartwrap{overflow:visible}
+.chart th{white-space:normal}
+table.chart{width:100%;border-collapse:collapse;font-size:14px}
+.chart th{text-align:left;color:var(--dim);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:4px 6px;border-bottom:1px solid var(--card-line)}
+.chart td{padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.05);color:var(--soft);vertical-align:middle}
+.chart td.n{color:var(--dim);font-variant-numeric:tabular-nums;width:2.5em}
+.chart td.name{color:var(--ink)}
+.chart tr[aria-current=true] td{background:rgba(255,20,20,.12)}
+.chart tr.off td.name,.chart tr.off td.kind,.chart tr.off td.len{opacity:.45}
+.chart input.secs{width:3em;-moz-appearance:textfield;background:#11131a;border:1px solid var(--card-line);border-radius:6px;padding:2px 4px;color:var(--ink);font:inherit;font-variant-numeric:tabular-nums}
+.chart input{width:18px;height:18px;accent-color:var(--red);margin:0}
+
+.chart input.secs::-webkit-inner-spin-button,.chart input.secs::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.chart select{background:#11131a;border:1px solid var(--card-line);border-radius:6px;padding:2px 4px;color:var(--ink);font:inherit;font-size:13px}
+
+.chart td.kind{white-space:normal}
+.chart input.wheel.rainbow{-webkit-appearance:none;appearance:none;background:conic-gradient(#ff0000,#ff7800,#ffe600,#00ff00,#00e5ff,#003cff,#9600ff,#ff1eaa,#ff0000)}
+.chart input.wheel.rainbow::-webkit-color-swatch-wrapper{padding:0}.chart input.wheel.rainbow::-webkit-color-swatch{opacity:0}
+.chart td.kind:has(select),.chart td.pattern:has(select),.chart td.len:has(input){white-space:nowrap}
+.chart td.len:not(:has(input)){max-width:230px;font-size:12.5px;line-height:1.25;color:var(--dim)}
+.chart td.kind:not(:has(select)){max-width:170px}
+.chart td.no-hz{opacity:.35}
+.chart td.kind select{width:92px}
+.chart td.pattern select{width:106px}
+.chart input.wheel{width:26px;height:22px;padding:0;border:1px solid var(--card-line);border-radius:5px;background:none;vertical-align:middle;margin-right:4px;cursor:pointer}
+.chart td.type{color:var(--dim);font-size:12.5px;white-space:nowrap}
+.chart tr.section td{padding:18px 6px 4px;color:var(--ink);font-weight:800;font-size:15px;letter-spacing:.1em;text-transform:uppercase;border-bottom:2px solid var(--card-line)}
+.chart tr.group.sub td{padding-left:18px;font-size:11px;color:var(--soft,#b9bbc6)}
+.chart tr.group td{padding:12px 6px 4px;color:var(--ink);font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid var(--card-line)}
+.chart .tests{display:flex;flex-wrap:wrap;gap:4px}
+.chart .chip{font-size:12.5px;padding:2px 10px}
+.kind i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:2px;vertical-align:-1px;border:1px solid #ffffff33}
+.kind .red{background:#ff2a2a}.kind .white{background:#fff}.kind .green{background:#00ff4c}.kind .blue{background:#2b5bff}
+.kind .aqua{background:linear-gradient(90deg,#003a42,#00e5ff)}
+.kind .blocks{background:linear-gradient(90deg,#ff2a2a 0 25%,#000 25% 33%,#ff2a2a 33% 58%,#000 58% 66%,#000 66%)}
+.kind .rainbow{background:conic-gradient(#ff2a2a,#ff8a00,#ffe600,#00e04c,#2b6bff,#b23cff,#ff4fc8,#ff2a2a)}
+.sliders{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:2px 10px}
+.slider{display:grid;grid-template-columns:7.5em 1fr 4.2em;align-items:center;gap:0 8px;color:var(--soft);font-size:14px;padding:5px 8px}
+.slider input{width:100%;accent-color:var(--red)}
+.slider output{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.slider .hint{grid-column:1/-1;margin-top:-3px}
+
+@media (max-width:560px){.stage{grid-template-columns:1fr;justify-items:center}.side{width:100%}
+  .slider{grid-template-columns:6.5em 1fr 3.8em}}
+
+@media (prefers-reduced-motion:no-preference){.dot,.go{transition:background-color .3s,box-shadow .3s}}
+ul.devices li{position:relative}
+ul.devices li .x{position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;border:1.5px solid #ff3b3b;background:#111;color:#fff;font:700 12px/1 system-ui,sans-serif;display:grid;place-items:center;padding:0;cursor:pointer;opacity:0;transform:scale(.8);pointer-events:none}
+ul.devices li:hover .x,ul.devices li:focus-within .x{opacity:1;transform:none;pointer-events:auto}
+ul.devices li .x:hover,ul.devices li .x:focus-visible{background:#ff3b3b;color:#000}
+ul.devices li.add,ul.devices li.add.own{background:#ffd400;border-color:#ffd400}
+ul.devices li.add button{display:block;background:none;border:0;color:#000;font:inherit;font-weight:800;letter-spacing:inherit;padding:3px 12px;cursor:pointer}
+ul.devices li.add button:hover,ul.devices li.add button:focus-visible{text-decoration:underline}
+.add-panel{margin:-2px 0 12px;padding:12px 14px;border:1px solid #ffd400;border-radius:12px;background:rgba(255,212,0,.05);font-size:12.5px;line-height:1.3;color:var(--dim);display:grid;gap:8px}
+.add-panel h3{margin:0;font-size:13.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#ffd400}
+.add-fields{display:flex;flex-wrap:wrap;gap:8px 14px}
+.add-fields label{display:inline-flex;gap:6px;align-items:center;color:var(--dim);font-size:12.5px}
+.add-fields select,.add-fields input{background:#11131a;color:var(--ink);border:1px solid var(--card-line);border-radius:6px;padding:2px 4px;font:inherit;font-size:13px}
+.add-fields input{width:min(240px,60vw)}
+.add-say{margin:0;color:var(--dim);font-size:12.5px}
+.add-steps{margin:0 0 0 20px;padding:0;font-size:12.5px;line-height:1.45;color:var(--dim)}.add-steps b{color:var(--soft);font-weight:700}
+.add-steps code{background:#11131a;border-radius:4px;padding:0 4px;font-size:12px;color:var(--soft)}
+.add-row{display:flex;gap:6px}
+.name-row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12.5px;color:var(--dim)}.name-row input{background:#11131a;color:var(--ink);border:1px solid var(--card-line);border-radius:6px;padding:2px 4px;font:inherit;font-size:13px;width:min(220px,60vw)}
+.add-fields input[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><h1 class="alone">DBD Survivor LED Sync</h1><div class="chips" id="dbdModes" role="group" aria-label="DBD Survivor LED Sync: Automatic, On or Off"></div>
+    <div class="seizure" role="note" title="This page can make every light in the room strobe fast (up to 120 flashes a second). If you or anyone in the room has photosensitive epilepsy, do not use it.">
+      <svg viewBox="0 0 100 88" aria-hidden="true"><path d="M50 3 L97 85 L3 85 Z" fill="#ffd400" stroke="#111" stroke-width="7" stroke-linejoin="round"/><rect x="45" y="28" width="10" height="34" rx="3" fill="#111"/><circle cx="50" cy="73" r="5.5" fill="#111"/></svg>
+      <span><b>Photosensitive seizure warning</b><small>Fast strobing lights, up to 120 Hz</small></span>
+    </div>
+  </div>
+  <p class="hint" id="dbdModeSaid" hidden></p>
+
+  <section class="stage off" id="stage" aria-label="dbd-sync and what it is doing" hidden>
+    <div class="dot" id="dot" aria-hidden="true"><span id="dotSaid">off</span></div>
+    <div class="side">
+      <div class="row">
+        <button class="go" id="power" type="button" role="switch" aria-checked="false">Start</button>
+        <button class="quiet" id="defaults" type="button" title="When the game runs back to By itself; the room’s red, Watch the game and the effects you ticked stay as you set them">Reset to default</button>
+        <button class="quiet" id="refresh" type="button" hidden>Show what it is doing now</button>
+      </div>
+      <p class="hear red" id="state" role="status"></p>
+      <p class="hear" id="game"></p>
+    </div>
+  </section>
+  <p class="said" id="said" role="status"></p>
+
+  <section class="card" id="eyesCard" aria-labelledby="eyesTitle" hidden>
+    <h2 id="eyesTitle">Watch the game</h2>
+    <label class="switch"><span><input type="checkbox" id="dbdEyes"> Watch the game for its moments</span>
+      <span class="hint">While Dead by Daylight is the window in front and the lights are on, it looks at the generator counter, the score pop-ups, the action bar, the Endgame bar and the survivors’ portraits, and plays each moment’s show. Nothing is kept, and the game’s memory is never read.</span></label>
+    <label class="name-row">Your name in Dead by Daylight <input id="playerName" type="text" maxlength="40" autocomplete="off" placeholder="optional"><span class="hint">so it knows which portrait is yours; empty uses the top portrait</span></label>
+    <div class="eyes"><p class="hear" id="eyesSaid" role="status"></p><span class="why" id="eyesProblem"></span></div>
+  </section>
+
+  <section class="card" id="momentsCard" aria-labelledby="momentsTitle">
+    <h2 id="momentsTitle">The effects</h2>
+    <p class="hint">A lighting setup for playing Survivor in Dead by Daylight: game actions trigger whole-room lighting sequences on every light at once. Between effects every light is dim red. Each row sets its own colour (any colour, rainbow or black), pattern (strobe, sparkle, pulse, solid, ramp up or ramp down), speed in Hz and length. Buildups follow the game's own bar; Durations last as long as the moment does, like a chase, a locker or the hook. Untick a row and the game never plays it; Test plays exactly what the game plays, game open or closed. Your devices are below: hover one and press × to take it off your list, or add your own. Missing a device? Request it, with its exact model, and I'll add it.</p>
+    <ul class="devices" id="devices" aria-label="Your devices"></ul>
+    <div class="add-panel" id="addPanel" hidden>
+      <h3>Add your own device</h3>
+      <div class="add-fields">
+        <label>Brand <select id="addBrand"></select></label>
+        <input id="addBrandOwn" type="text" maxlength="24" placeholder="type the brand" aria-label="Brand" hidden>
+        <label>Exact model <input id="addModel" type="text" maxlength="40" placeholder="as on the box, e.g. H6047"></label>
+        <label>What it is <select id="addKind"></select></label>
+        <input id="addKindOwn" type="text" maxlength="24" placeholder="type what it is" aria-label="What it is" hidden>
+      </div>
+      <p class="add-say" id="addSay"></p>
+      <ol class="add-steps" id="addSteps"></ol>
+      <div class="add-row"><button type="button" class="chip" id="addSave">Add to my list</button><button type="button" class="chip" id="addCancel">Cancel</button><button type="button" class="chip" id="addBack" hidden></button></div>
+    </div>
+    <div class="chartwrap"><table class="chart" id="chart" hidden>
+      <thead><tr><th scope="col">#</th><th scope="col">Game action</th><th scope="col">Type</th><th scope="col">Color</th><th scope="col">Pattern</th><th scope="col">Pattern frequency</th><th scope="col">Length</th><th scope="col">On</th><th scope="col">Test</th></tr></thead>
+      <tbody id="chartRows"></tbody>
+    </table></div>
+    <span class="why" id="chartWhy"></span>
+    <span class="why" id="momentsWhy"></span>
+  </section>
+
+  <div class="sliders" id="feel" hidden></div>
+
+</main>
+  <footer class="astra-footer" aria-label="By Astra and her links">
+    <div class="footer-line">
+      <div class="footer-group footer-by"><span class="footer-title">By Astra</span></div>
+      <span class="footer-sparkle" aria-hidden="true">✦</span><span class="footer-star"><img src="dbd-survivor-led-sync-star-20261201.svg" alt="Astra's photostar" width="48" height="48"></span>
+      <div class="footer-group footer-more"><span class="footer-title">Find Out More</span><span class="footer-icons"><a href="https://github.com/findastra" title="GitHub: Astra" aria-label="GitHub: Astra"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.09c-3.14.68-3.8-1.33-3.8-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.68.08-.68 1.13.08 1.73 1.16 1.73 1.16 1 1.73 2.63 1.23 3.27.94.1-.73.4-1.23.71-1.51-2.51-.29-5.15-1.26-5.15-5.58 0-1.23.44-2.24 1.16-3.03-.12-.29-.5-1.43.11-2.98 0 0 .95-.3 3.08 1.16A10.7 10.7 0 0 1 12 6.12c.95 0 1.9.13 2.8.38 2.14-1.46 3.08-1.16 3.08-1.16.61 1.55.23 2.69.11 2.98.72.79 1.16 1.8 1.16 3.03 0 4.33-2.65 5.29-5.17 5.57.41.35.77 1.03.77 2.08v3.09c0 .3.2.65.78.54A11.2 11.2 0 0 0 12 .8Z"/></svg></a></span></div>
+    </div>
+  </footer>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const inTool = false;
+function tell() {}
+
+const ON_THIS_PC = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && location.protocol === 'http:';
+let HELPER = ON_THIS_PC ? location.origin : null, lastFind = 0;
+function findHelper() { lastFind = Date.now(); HELPER = ON_THIS_PC ? location.origin : null; return Promise.resolve(); }
+async function ask(path, body) {
+  if (!HELPER && Date.now() - lastFind > 5000) await findHelper();
+  if (!HELPER) return null;
+  try {
+    const r = await fetch(HELPER + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+    return await r.json();
+  } catch (e) { HELPER = null; return null; }
+}
+
+const MODES = [['auto', 'Automatic', ''], ['on', 'On', ''], ['off', 'Off', '']];
+const MOMENTS = { start: 'Trial start', 'start-end': 'Trial begins', 'gen-fill': 'Repairing a Generator', gen: 'Generator repaired',
+  great: 'Great Skill Check', reward: 'Score event (Bloodpoints)', 'chest-fill': 'Searching a Chest', chest: 'Chest searched',
+  achievement: 'Achievement unlocked', perk: 'Invocation: Weaving Spiders (Sable’s chant)', endgame: 'Exit Gates powered',
+  'gate-fill': 'Opening an Exit Gate', gate: 'Exit Gate opened', 'totem-fill': 'Cleansing a Totem', totem: 'Totem cleansed', escape: 'Escaped',
+  hit: 'Injured (hit)', miss: 'Failed Skill Check', stun: 'Killer stunned or blinded', free: 'Wiggled free', 'self-unhook': 'Self-Unhook',
+  'mate-hook': 'Teammate hooked', hatch: 'Hatch escape', 'picked-up': 'Healed out of the Dying State', unhooked: 'Rescued from the hook',
+  carried: 'Being carried (Wiggle Skill Checks)', chase: 'Chase', 'chase-end': 'Chase over', downed: 'Dying State (downed)', 'downed-end': 'Back up',
+  hook: 'Hooked', 'hook-end': 'Off the hook', 'mate-dead': 'Teammate sacrificed or killed', 'mate-dead-end': 'Teammate gone',
+  dead: 'Sacrificed or killed', 'dead-end': 'Gone', 'heal-fill': 'Healing', heal: 'Healed', 'heal-end': 'Healing done',
+  locker: 'Hiding in a Locker', 'locker-end': 'Out of the Locker', near: 'In the Terror Radius', 'near-end': 'Out of the Terror Radius',
+  exposed: 'Exposed', 'exposed-end': 'Not Exposed', collapse: 'Endgame Collapse', 'collapse-end': 'Collapse over', mori: 'Memento Mori',
+  good: 'Good Skill Check', 'unhook-fill': 'Unhooking a teammate', rescue: 'Teammate rescued', protection: 'Protection hit',
+  'sabotage-fill': 'Sabotaging a hook', sabotage: 'Hook sabotaged', 'mend-fill': 'Mending (Deep Wound)', mend: 'Mended',
+  'recover-fill': 'Recovering in the Dying State', struggle: 'Struggle phase (on the hook)', 'bless-fill': 'Blessing a Totem (Boon)', bless: 'Boon Totem blessed',
+  'perk-done': 'Invocation completed', 'pallet-drop': 'Pallet dropped (in a chase)', vault: 'Vaulted a window (in a chase)',
+  'grasp-rescue': 'Freed a teammate from the Killer', distraction: 'Distraction (the Killer switched to you)', 'safe-rescue': 'Safe Hook Rescue',
+  'open-hatch': 'Hatch opened with a Key', basement: 'Basement Time', bold: 'Bold', play: 'PLAY clicked (main menu)', ready: 'READY clicked (lobby)', heartbeat: 'Heartbeat (Terror Radius)', 'locker-grab': 'Pulled out of a locker (caught)' };
+const PAIRS = { 'gen-fill': 'gen', 'heal-fill': 'heal', 'gate-fill': 'gate', 'totem-fill': 'totem', 'chest-fill': 'chest', 'unhook-fill': 'rescue', 'sabotage-fill': 'sabotage',
+  'mend-fill': 'mend', 'bless-fill': 'bless', 'recover-fill': 'picked-up', perk: 'perk-done' };
+const SECTIONS = [
+  ['The Trial', [
+    ['Start and end', ['play', 'ready', 'start', 'start-end', 'escape', 'open-hatch', 'hatch', 'dead']],
+    ['Exit Gates and the Endgame', ['endgame', 'gate-fill', 'gate', 'collapse']],
+    ['Rewards', ['reward', 'bold', 'basement', 'achievement']]]],
+  ['Survivor actions', [
+    ['Generators', ['gen-fill', 'gen', 'great', 'good', 'miss']],
+    ['Totems and Chests', ['totem-fill', 'totem', 'bless-fill', 'bless', 'chest-fill', 'chest']],
+    ['Healing and Teammates', ['heal-fill', 'heal', 'mend-fill', 'mend', 'unhook-fill', 'rescue', 'safe-rescue', 'grasp-rescue', 'protection', 'sabotage-fill', 'sabotage', 'mate-hook', 'mate-dead']],
+    ['Perks', ['perk', 'perk-done']]]],
+  ['Killers', [
+    ['Any killer', ['heartbeat', 'chase', 'hit', 'downed', 'recover-fill', 'picked-up', 'pallet-drop', 'vault', 'distraction', 'carried', 'free', 'hook', 'struggle', 'self-unhook', 'unhooked', 'stun', 'locker', 'locker-grab', 'exposed', 'mori']]]]];
+const GROUPS = SECTIONS.flatMap((s) => s[1]);
+const COLOURS = [['red', 'Red', '#ff0000'], ['orange', 'Orange', '#ff7800'], ['yellow', 'Yellow', '#ffe600'], ['green', 'Green', '#00ff00'],
+  ['blue', 'Blue', '#003cff'], ['white', 'White', '#ffffff'], ['purple', 'Purple', '#9600ff'], ['pink', 'Pink', '#ff1eaa'], ['aqua', 'Sable aqua', '#00e5ff'],
+  ['rgb', 'Rainbow', '#ff0000'],
+  ['black', 'Black', '#000000']];
+const PATTERNS = [['strobe', 'Strobe'], ['solid', 'Solid'], ['sparkle', 'Sparkle'], ['sable-sparkle', 'Sable Sparkle'], ['pulse', 'Pulse'], ['ramp-up', 'Ramp up'], ['ramp-down', 'Ramp down']];
+const NO_HZ = new Set(['solid', 'ramp-up', 'ramp-down', 'sable-sparkle']);
+const TYPES = { fill: 'Buildup', completion: 'Completion', 'skill check': 'Skill check', moment: 'Moment' };
+const nameOf = (m) => MOMENTS[m] || (typeof chartInfo !== 'undefined' && chartInfo.get(m) && typeof chartInfo.get(m).label === 'string' ? chartInfo.get(m).label.slice(0, 60) : m.charAt(0).toUpperCase() + m.slice(1).replace(/-/g, ' '));
+const KINDS = { red: ['Red strobe', ['red']], white: ['White strobe', ['white']], rgb: ['Rainbow strobe', ['rainbow']],
+  blocks: ['Carried: red ⇄ white on each GREAT', ['red', 'white']],
+  aqua: ['Sable Aqua Sparkle', ['aqua']] };
+const LOOKS = { healthy: 'healthy', injured: 'injured', down: 'downed', hooked: 'on the hook', dead: 'dead' };
+const FEEL = [];
+const DEFAULTS = { dbd: 'auto', dbd_eyes: 'on', dbd_off: [] };
+const KEYS = Object.keys(DEFAULTS);
+const okName = (m) => typeof m === 'string' && /^[a-z][a-z-]{0,23}$/.test(m);
+const int = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+let modes = MODES.map((x) => x[0]);
+function clean(s) {
+  s = s && typeof s === 'object' ? s : {};
+  const out = { dbd: modes.includes(s.dbd) ? s.dbd : DEFAULTS.dbd, dbd_eyes: s.dbd_eyes === 'off' ? 'off' : 'on' };
+  for (const [k, , lo, hi] of FEEL) out[k] = int(s[k], lo, hi, DEFAULTS[k]);
+  out.dbd_off = Array.isArray(s.dbd_off) ? [...new Set(s.dbd_off.filter(okName))].slice(0, 240) : [];
+  return out;
+}
+
+let S = clean(DEFAULTS), r0 = null, online = false, serverKeys = new Set();
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+const said = (text) => { $('said').textContent = text; };
+const offline = () => (ON_THIS_PC ? 'DBD Survivor LED Sync isn’t running: start it from the Start menu.' : 'Open this page from DBD Survivor LED Sync (its icon by the clock, or the Start menu).');
+const dbdNow = () => (r0 && r0.live && r0.live.dbd && typeof r0.live.dbd === 'object' ? r0.live.dbd : null);
+const isOn = () => { const d = dbdNow(); return !!r0 && (r0.doing === 'dbd-sync' || !!(d && d.lights)); };
+const picked = () => !!r0 && r0.theme === 'dbd-sync';
+const showOn = () => false;
+
+let pending = {}, sendT = 0;
+function change(part) {
+  S = clean({ ...S, ...part });
+  for (const k of Object.keys(part)) pending[k] = S[k];
+  fill(); draw();
+  clearTimeout(sendT); sendT = setTimeout(() => send(), 250);
+}
+async function send(note) {
+  clearTimeout(sendT);
+  const body = { ...pending }; pending = {};
+  if (!Object.keys(body).length) return;
+  const r = await ask('/sync', body);
+  if (!r || !r.ok) { online = false; said(offline()); draw(); return; }
+  online = true; take(r, !Object.keys(pending).length);
+  said(note || 'Saved on the PC.');
+}
+
+async function power() {
+  if (!online) { said(offline()); return; }
+  const d = dbdNow();
+  if (isOn()) {
+    if (picked()) await ask('/theme', { theme: 'none' });
+    if (d && d.lights) await ask('/sync', { dbd: 'off' });
+    await look();
+    said('Off' + (d && d.game ? ' until the game closes; the next game turns it on again' : '') + '.');
+    return;
+  }
+  if (S.dbd === 'off') await ask('/sync', { dbd: 'auto' });
+  let r = null;
+  if (!showOn()) r = await ask('/theme', { theme: 'dbd-sync' });
+  if (!r || !r.ok) await ask('/sync', { dbd: 'on' });
+  await look();
+  said('On: every light dim red.');
+}
+
+function build() {
+  for (const [key, label, lo, hi, step, u, what] of FEEL) {
+    const box = el('label', 'slider'); box.append(el('span', null, label));
+    const r = el('input'); r.type = 'range'; r.min = lo; r.max = hi; r.step = step; r.id = 'feel-' + key;
+    const out = el('output'); out.id = 'said-' + key;
+    r.addEventListener('input', () => { out.textContent = r.value + u; });
+    r.addEventListener('change', () => change({ [key]: +r.value }));
+    box.append(r, out, el('span', 'hint', what)); $('feel').append(box);
+  }
+  $('dbdEyes').addEventListener('change', () => change({ dbd_eyes: $('dbdEyes').checked ? 'on' : 'off' }));
+  modeChips();
+}
+let modeSig = '';
+function modeChips() {
+  const sig = modes.join(); if (sig === modeSig) return; modeSig = sig;
+  const box = $('dbdModes'); box.replaceChildren();
+  for (const m of modes) {
+    const [, label, what] = MODES.find((x) => x[0] === m) || [m, m.replace(/-/g, ' '), ''];
+    const b = el('button', 'chip', label); b.type = 'button'; b.dataset.mode = m; b.setAttribute('aria-pressed', 'false'); if (what) b.title = what;
+    b.addEventListener('click', () => change({ dbd: m }));
+    box.append(b);
+  }
+}
+let chartSig = '', chartInfo = new Map();
+const c0 = (m) => chartInfo.get(m) || null;
+const lengthSaid = (c) => {
+  if (!c) return '—';
+  const sec = Number(c.seconds), t = c.seconds != null && Number.isFinite(sec) && sec > 0 ? (sec >= 90 ? Math.round(sec / 60 * 10) / 10 + ' min' : Math.round(sec * 10) / 10 + ' s') : '';
+  if (c.held === true && typeof c.until === 'string' && c.until) return c.until.slice(0, 80);
+  return c.held === true ? (t ? 'held, up to ' + t : 'held until it ends') : t || '—';
+};
+function learnChart(op) {
+  const chart = Array.isArray(op.dbd_chart) ? op.dbd_chart.filter((c) => c && typeof c === 'object' && okName(c.name)).slice(0, 240) : [];
+  let list = Array.isArray(op.dbd_moments) ? op.dbd_moments.filter(okName).slice(0, 240) : [];
+  if (!list.length) list = chart.map((c) => c.name);
+  const sig = list.join() + '|' + JSON.stringify(chart); if (sig === chartSig) return; chartSig = sig;
+  chartInfo = new Map(chart.map((c) => [c.name, c]));
+  const rows = $('chartRows'); rows.replaceChildren();
+  const test = (m, label) => {
+    const b = el('button', 'chip' + (/-end$/.test(m) ? ' end' : ''), label); b.type = 'button'; b.dataset.moment = m; b.setAttribute('aria-pressed', 'false');
+    b.setAttribute('aria-label', label + ': ' + nameOf(m));
+    b.addEventListener('click', async () => {
+      const stop = b.getAttribute('aria-pressed') === 'true';
+      b.setAttribute('aria-pressed', String(!stop));
+      const r = await ask('/dbd/moment', stop ? { moment: m, stop: true } : { moment: m });
+      said(r && typeof r.said === 'string' ? r.said.slice(0, 160) : offline());
+      look();
+    });
+    return b;
+  };
+  let n = 0, pairB = null;
+  const byKiller = new Map();
+  for (const x of list) { const c = chartInfo.get(x); if (c && typeof c.killer === 'string' && c.killer) { const k = c.killer.slice(0, 40); if (!byKiller.has(k)) byKiller.set(k, []); byKiller.get(k).push(x); } }
+  const placed = new Set([...GROUPS.flatMap((g) => g[1]), ...[...byKiller.values()].flat()]), ordered = [];
+  for (const [section, groups] of SECTIONS) {
+    const parts = groups.map(([t, names]) => [t, names.filter((x) => list.includes(x))]);
+    if (section === 'Killers') for (const [k, names] of [...byKiller.entries()].sort((a, b) => a[0].replace(/^The /, '').localeCompare(b[0].replace(/^The /, '')))) parts.push([k, names]);
+    if (!parts.some((p) => p[1].length)) continue;
+    ordered.push(['##' + section]);
+    for (const [t, here] of parts) if (here.length) ordered.push(['#' + t], ...here.map((x) => [x]));
+  }
+  const rest = list.filter((x) => !/-end$/.test(x) && !placed.has(x)); if (rest.length) ordered.push(['#Other'], ...rest.map((x) => [x]));
+  for (const [m] of ordered) {
+    if (m.startsWith('##')) { const gr = el('tr', 'section'), td = el('td', null, m.slice(2)); td.colSpan = 9; gr.append(td); rows.append(gr); continue; }
+    if (m.startsWith('#')) { const gr = el('tr', 'group sub'), td = el('td', null, m.slice(1)); td.colSpan = 9; gr.append(td); rows.append(gr); continue; }
+    if (/-end$/.test(m)) continue;
+    const c = chartInfo.get(m) || null, tr = el('tr'); tr.dataset.row = m;
+    let numSaid;
+    if (pairB === m) { numSaid = n + 'B'; pairB = null; }
+    else {
+      n++;
+      const pair = PAIRS[m] || (c0(m) && c0(m).killer && /-fill$/.test(m) ? m.slice(0, -5) : null);
+      pairB = pair && list.includes(pair) ? pair : null; numSaid = pairB ? n + 'A' : String(n);
+    }
+    const kind = el('td', 'kind'), k = c && KINDS[c.kind];
+    if (k) { for (const col of k[1]) kind.append(el('i', col)); kind.append(document.createTextNode(' ' + k[0])); } else kind.textContent = c && typeof c.kind === 'string' ? c.kind.slice(0, 24) : '—';
+    const on = el('td'), box = el('input'); box.type = 'checkbox'; box.dataset.effect = m; box.setAttribute('aria-label', nameOf(m) + ' on');
+    box.addEventListener('change', () => change({ dbd_off: box.checked ? S.dbd_off.filter((x) => x !== m) : S.dbd_off.concat(m) }));
+    on.append(box);
+    const tests = el('td'), tb = el('div', 'tests'); tb.append(test(m, 'Test')); tests.append(tb);
+    const len = el('td', 'len');
+    if (c && c.kind === 'blocks') len.textContent = 'as long as the wiggle (Test: 5 s)';
+    else if (c && !c.held && serverKeys.has('dbd_lengths')) {
+      const box = el('input'); box.type = 'number'; box.min = '0.1'; box.step = '0.1'; box.className = 'secs';
+      box.value = String(Number(c.seconds) || 0.5); box.setAttribute('aria-label', nameOf(m) + (c.type === 'fill' ? ' fill time in seconds' : ' length in seconds'));
+      box.addEventListener('change', async () => {
+        const v = Math.max(0.1, Number(box.value) || 0.5); box.value = String(v);
+        const r = await ask('/sync', { dbd_lengths: { [m]: v } });
+        said(r && r.ok ? nameOf(m) + ': ' + v + ' s.' : offline());
+      });
+      len.append(box, document.createTextNode(' s'));
+    } else len.textContent = lengthSaid(c);
+    if (m === 'collapse') { len.replaceChildren(); len.textContent = 'until the match ends'; }
+    if (m === 'start') { len.replaceChildren(); len.textContent = 'the intro, until the Trial begins'; }
+    if (m === 'collapse') { len.replaceChildren(); len.textContent = 'until the match ends'; }
+    const hzCell = el('td', 'len');
+    const fillPatterns = c && c.type === 'fill' && c.patterned === true;
+    if (c && c.kind !== 'blocks' && m !== 'heartbeat' && (c.type !== 'fill' || fillPatterns) && serverKeys.has('dbd_hz')) {
+      const top = Number(r0 && r0.settings && r0.settings.dbd_max_hz) || 30;
+      const hz = el('input'); hz.type = 'number'; hz.min = '0'; hz.max = String(top); hz.step = '0.1'; hz.className = 'secs';
+      hz.value = String(Number(c.hz) || 0); hz.setAttribute('aria-label', nameOf(m) + ' pattern frequency in hertz (strobe, pulse or sparkle)');
+      hz.addEventListener('change', async () => {
+        const want = Math.max(0, Math.round((Number(hz.value) || 0) * 10) / 10), v = Math.min(top, want); hz.value = String(v);
+        const r = await ask('/sync', { dbd_hz: { [m]: v } });
+        said(r && r.ok ? nameOf(m) + ': ' + (v ? v + ' Hz' : 'solid') + (want > top ? ' (' + top + ' Hz is the fastest your lights switch)' : '') + '.' : offline());
+      });
+      hzCell.append(hz, document.createTextNode(' Hz'));
+    } else hzCell.textContent = '—';
+    const isDuration = c && (c.held === true || m === 'collapse' || m === 'start' || m === 'carried');
+    const typeCell = el('td', 'type', isDuration ? 'Duration' : c && TYPES[c.type] ? TYPES[c.type] : '—');
+    let colourCell = kind, patternCell = el('td', 'pattern', m === 'heartbeat' ? 'The game’s heartbeat' : '—');
+    if (c && c.color !== undefined && c.kind !== 'blocks') {
+      colourCell = el('td', 'kind');
+      const sel = el('select'); sel.setAttribute('aria-label', nameOf(m) + ' color');
+      for (const [v, label] of COLOURS) { const o = el('option', null, label); o.value = v; sel.append(o); }
+      const custom = el('option', null, 'Picked color'); custom.value = 'custom'; sel.append(custom);
+      const wheel = el('input'); wheel.type = 'color'; wheel.className = 'wheel'; wheel.setAttribute('aria-label', nameOf(m) + ': pick a color');
+      const hexOf = (v) => (COLOURS.find((x) => x[0] === v) || [, , /^#[0-9a-f]{6}$/.test(v) ? v : '#ff0000'])[2];
+      const now = String(c.color && c.color !== 'none' ? c.color : 'white');
+      sel.value = /^#/.test(now) ? 'custom' : COLOURS.some((x) => x[0] === now) ? now : 'white';
+      wheel.value = hexOf(now);
+      const save = async (v) => { const r = await ask('/sync', { dbd_kinds: { [m]: v } }); said(r && r.ok ? nameOf(m) + ': ' + (sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : v) + '.' : offline()); };
+      const rainbowSwatch = () => wheel.classList.toggle('rainbow', sel.value === 'rgb');
+      rainbowSwatch();
+      sel.addEventListener('change', () => { if (sel.value === 'custom') { wheel.click(); return; } wheel.value = hexOf(sel.value); rainbowSwatch(); save(sel.value); });
+      wheel.addEventListener('change', () => { sel.value = 'custom'; rainbowSwatch(); save(wheel.value.toLowerCase()); });
+      colourCell.append(wheel, sel);
+      if (c.type === 'fill' && !fillPatterns) patternCell.textContent = 'Builds up';
+      else if (m === 'heartbeat') { }
+      else {
+        const pat = el('select'); pat.setAttribute('aria-label', nameOf(m) + ' pattern');
+        for (const [v, label] of PATTERNS) { const o = el('option', null, label); o.value = v; pat.append(o); }
+        pat.value = c.pattern === 'state' ? 'solid' : PATTERNS.some((x) => x[0] === c.pattern) ? c.pattern : c.type === 'fill' ? 'ramp-up' : 'strobe';
+        const solidHz = (saving) => { const box = hzCell.querySelector('input'); if (!box) return; const none = NO_HZ.has(pat.value), solid = pat.value === 'solid'; box.disabled = none; box.title = none ? pat.selectedOptions[0].textContent + ' has no frequency' : ''; box.closest('td').classList.toggle('no-hz', none);
+          if (solid) { box.value = '0'; if (saving && Number(c.hz) !== 0) ask('/sync', { dbd_hz: { [m]: 0 } }); } };
+        solidHz(false);
+        pat.addEventListener('change', async () => { solidHz(true); const r = await ask('/sync', { dbd_patterns: { [m]: pat.value } }); said(r && r.ok ? nameOf(m) + ': ' + pat.selectedOptions[0].textContent + '.' : offline()); });
+        patternCell.replaceChildren(pat);
+      }
+    }
+    if (c && c.type === 'fill') tr.classList.add('fill-row');
+    tr.append(el('td', 'n', numSaid), el('td', 'name', nameOf(m)), typeCell, colourCell, patternCell, hzCell, len, on, tests);
+    rows.append(tr);
+  }
+  $('chart').hidden = !n;
+  fill(); tell();
+}
+function fill() {
+  for (const [key, , , , , u] of FEEL) { const r = $('feel-' + key); if (document.activeElement !== r) r.value = String(S[key]); $('said-' + key).textContent = S[key] + u; }
+  $('dbdEyes').checked = S.dbd_eyes === 'on';
+  const canOff = serverKeys.has('dbd_off');
+  for (const box of document.querySelectorAll('#chartRows [data-effect]')) {
+    box.checked = !S.dbd_off.includes(box.dataset.effect); box.disabled = !canOff;
+    box.title = canOff ? '' : '';
+    box.closest('tr').classList.toggle('off', !box.checked);
+  }
+  for (const b of document.querySelectorAll('#dbdModes [data-mode]')) b.setAttribute('aria-pressed', String(S.dbd === b.dataset.mode));
+  const m = MODES.find((x) => x[0] === S.dbd); $('dbdModeSaid').textContent = m ? m[2] : '';
+}
+function take(r, withSettings) {
+  r0 = r;
+  if (r.settings && typeof r.settings === 'object') serverKeys = new Set(Object.keys(r.settings));
+  
+  const op = r.options && typeof r.options === 'object' ? r.options : {};
+  const ms = Array.isArray(op.dbd) ? op.dbd.filter(okName).slice(0, 8) : [];
+  if (ms.length && ms.join() !== modes.join()) { modes = ms; modeChips(); }
+  learnChart(op);
+  $('eyesCard').hidden = true;
+  for (const [k] of FEEL) $('feel-' + k).closest('label').hidden = serverKeys.size > 0 && !serverKeys.has(k);
+  if (withSettings && r.settings) { S = clean(r.settings); fill(); }
+  $('chartWhy').textContent = !serverKeys.size || serverKeys.has('dbd_off') ? '' : '';
+  draw();
+}
+function draw() {
+  const d = dbdNow(), lit = isOn();
+  $('power').setAttribute('aria-checked', String(lit));
+  $('power').textContent = lit ? 'Stop' : 'Start';
+  $('stage').classList.toggle('off', !lit);
+  const txt = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+  const holding = d && okName(d.holding) ? d.holding : '', playing = d && okName(d.moment) ? d.moment : '';
+  $('dotSaid').textContent = !online ? 'offline' : !lit ? 'off' : playing ? nameOf(playing) : 'red';
+  const st = $('state');
+  st.textContent = !online ? offline() : !d ? 'The program didn’t answer as expected: restart it from the Start menu.'
+    : lit ? (picked() ? 'The lights are on (you started it).' : d.setting === 'on' ? 'The lights are on (Always on).' : 'The lights are on by itself: Dead by Daylight is running.')
+    : d.setting === 'off' && d.game ? 'The lights are off for this game; the next game turns it on again.'
+    : 'The lights are off.' + (d.setting === 'auto' ? ' It turns on by itself when Dead by Daylight starts.' : '');
+  st.classList.toggle('no', !online);
+  $('game').textContent = !d ? '' : d.game ? 'Dead by Daylight is running.' : 'Dead by Daylight isn’t running.';
+  for (const tr of document.querySelectorAll('#chartRows tr[data-row]')) {
+    const m = tr.dataset.row, now = !!(d && (m === playing || m === d.building));
+    if (now) tr.setAttribute('aria-current', 'true'); else tr.removeAttribute('aria-current');
+    const t = tr.querySelector('.tests [data-moment]'); if (t) t.setAttribute('aria-pressed', String(now));
+    tr.querySelector('.tests').classList.toggle('unused', !!online && !lit);
+  }
+  $('momentsWhy').textContent = !online ? '' : lit ? '' : 'Test plays only while the lights are on (Start at the top).';
+  const e = d && d.eyes && typeof d.eyes === 'object' ? d.eyes : null, es = $('eyesSaid'), eb = [];
+  const gens = txt(e && e.gens_left, 12), last = txt(e && e.last, 60), problem = txt(e && e.problem, 160), lk = txt(e && e.look, 24);
+  const lm = /^([a-z][a-z-]{0,23}) at (\d{1,2}:\d{2}(?::\d{2})?)$/.exec(last);
+  const lastSaid = lm ? nameOf(lm[1]) + ' at ' + lm[2] : last;
+  if (e && S.dbd_eyes !== 'off') {
+    eb.push(e.looking === true ? 'Watching the game now' : 'Not watching right now: it watches only while Dead by Daylight is in front and the lights are on');
+    if (gens) eb.push(/^\d$/.test(gens) ? gens + (gens === '1' ? ' generator left' : ' generators left') : 'counter: ' + gens);
+    if (lk) eb.push('your portrait: ' + (LOOKS[lk] || lk));
+    if (lastSaid) eb.push('last seen: ' + lastSaid);
+    const reads = Number(e.reads); if (Number.isFinite(reads) && reads > 0) eb.push(Math.round(reads).toLocaleString() + ' looks so far');
+  } else if (e) eb.push('Not watching: switched off.');
+  es.textContent = eb.join(' · ') + (eb.length && !/\.$/.test(eb[eb.length - 1]) ? '.' : '');
+  $('eyesProblem').textContent = problem && S.dbd_eyes !== 'off' ? 'Problem: ' + problem : '';
+  tell();
+}
+
+const calm = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false, addEventListener() {} };
+let busy = false, loopT = 0;
+async function look() {
+  if (busy) return; busy = true;
+  const r = await ask('/sync'); busy = false;
+  if (r && r.ok) { const first = !online; online = true; take(r, first && !Object.keys(pending).length); if (first) said(''); }
+  else if (online || !$('said').textContent) { online = false; r0 = null; draw(); said(offline()); }
+}
+function loop() {
+  clearTimeout(loopT);
+  $('refresh').hidden = !calm.matches;
+  if (calm.matches) return;
+  if (document.visibilityState === 'visible') look();
+  loopT = setTimeout(loop, 250);
+}
+calm.addEventListener('change', loop);
+document.addEventListener('visibilitychange', loop);
+$('refresh').addEventListener('click', look);
+$('power').addEventListener('click', power);
+
+$('defaults').addEventListener('click', () => {
+  const rest = { dbd: DEFAULTS.dbd };
+  S = clean({ ...S, ...rest }); Object.assign(pending, rest); fill(); draw();
+  send('Back to the starting settings (the room’s red, Watch the game and your ticked effects stay as you set them).');
+});
+build(); fill(); draw();
+(async () => {
+  const r = await ask('/sync');
+  if (r && r.ok) { online = true; take(r, true); } else { said(offline()); draw(); }
+  loop();
+})();
+// Your devices. The program finds what it can light on this PC by itself (Govee lights, Corsair devices through iCUE, an
+// APC64, Razer Chroma), and you can add your own. Hover a pill and press × to take it off your list; "+ Add your own
+// device" adds one with plain steps for its brand; "+ Request another device" emails a request for one it can't light.
+const KINDS_OF_DEVICE = ['keyboard', 'mouse', 'mouse pad', 'headset', 'microphone', 'speaker', 'LED strip', 'light bar', 'lamp', 'fan', 'drum pad'];
+const BRANDS = {
+  govee: ['Govee (LED strips, light bars, lamps)', 'This program finds Govee lights by itself. To set one up:', [
+    'Open the <b>Govee Home</b> app on your phone and tap the light.',
+    'Tap the <b>gear</b> (Settings) at the top right and turn on <b>LAN Control</b>.',
+    'Make sure the light and this PC are on the <b>same Wi-Fi</b> (the same home network).',
+    'Wait about a minute, then press <b>Test</b> on any row here: the light should flash.',
+    'No LAN Control in the app? Some models don’t have it. If this PC has Bluetooth and sits near the light, it may still work: keep the Govee app closed on your phone while you play.']],
+  razer: ['Razer Chroma (keyboards, mice, mouse pads, headsets, mics)', 'This program lights every Razer Chroma device at once. To set them up:', [
+    'Install <b>Razer Synapse</b> from <b>razer.com/synapse</b> and sign in.',
+    'In Synapse, make sure <b>Chroma Connect</b> is installed and turned on (it lets other programs light your Razer gear).',
+    'Plug the device in, then press <b>Test</b> on any row here.']],
+  corsair: ['Corsair iCUE (keyboards, mice, headsets, fans)', 'Corsair needs one extra file from Corsair (it isn’t ours to share). To set it up:', [
+    'Install <b>Corsair iCUE</b> from <b>corsair.com/icue</b>, plug the device in and leave iCUE running.',
+    'In iCUE’s <b>Settings</b>, turn on the SDK option (called <b>Enable SDK</b> or <b>iCUE SDK</b>).',
+    'Download the <b>iCUE SDK</b> zip from <b>github.com/CorsairOfficial/cue-sdk/releases</b> (the newest release, the file that ends in <code>.zip</code>).',
+    'Open the zip and find <code>iCUESDK\\redist\\x64\\iCUESDK.x64_2019.dll</code>.',
+    'Copy that one file into this program’s folder: press <b>Windows key + R</b>, paste <code>' + PROGRAM_FOLDER + '</code>, press Enter, and paste the file there.',
+    'Quit this program (its icon by the clock, then Quit) and start it again from the Start menu. Then press <b>Test</b>.']],
+  apc64: ['Akai APC64', 'The APC64’s 64 pads light up with the room. To set it up:', [
+    'Plug it into a USB port on the PC (the back of the PC is best, not a USB hub).',
+    'Close <b>Ableton Live</b> and any other music program: only one program can use the APC64 at a time.',
+    'Press <b>Test</b> on any row here.']],
+  custom: ['Custom…', 'This program can’t light other brands yet.', [
+    'Add it here anyway if you like, so it’s on your list.',
+    'Then press <b>+ Request another device</b> and send the email: say the brand and the exact model (it’s on the box or on a label on the device), what it is, and which app you use to change its lights.']] };
+const DEVICES_KEY = 'dbd-survivor-led-sync-devices', HIDDEN_KEY = 'dbd-survivor-led-sync-hidden';
+const load = (k) => { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+let myList = load(DEVICES_KEY).filter((d) => Array.isArray(d) && typeof d[0] === 'string').map((d) => [d[0].slice(0, 40), String(d[1] || '').slice(0, 24)]).slice(0, 40);
+let hidden = load(HIDDEN_KEY).filter((k) => typeof k === 'string').slice(0, 80);
+let found = [];   // [key, name, kind] from the program: what it can light on this PC
+function saveLists() { try { localStorage.setItem(DEVICES_KEY, JSON.stringify(myList)); localStorage.setItem(HIDDEN_KEY, JSON.stringify(hidden)); } catch (e) {} }
+const goveeKind = (sku) => /^H61/.test(sku) ? 'LED strip' : 'light';
+async function findDevices() {
+  const r = await ask('/lights'); if (!r || !r.ok) return;
+  const out = [], seen = new Set(), add = (key, name, kind) => { if (!seen.has(key)) { seen.add(key); out.push([key, name, kind]); } };
+  const sku = (s) => (typeof s === 'string' && /^H[0-9A-Z]{4}$/.test(s) ? s : null);
+  for (const g of Array.isArray(r.govee) ? r.govee : []) if (sku(g.sku)) add('govee:' + g.sku, 'Govee ' + g.sku, goveeKind(g.sku));
+  for (const g of Array.isArray(r.bluetooth) ? r.bluetooth : []) if (sku(g.sku)) add('govee:' + g.sku, 'Govee ' + g.sku, goveeKind(g.sku));
+  for (const g of Array.isArray(r.cloud) ? r.cloud : []) if (sku(g.sku)) add('govee:' + g.sku, 'Govee ' + g.sku, goveeKind(g.sku));
+  const cs = r.corsair && Array.isArray(r.corsair.devices) ? r.corsair.devices : [];
+  for (const d of cs) if (d && typeof d.model === 'string' && d.model) { const m = d.model.slice(0, 40); add('corsair:' + m, 'Corsair ' + m.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()), ''); }
+  if (r.razer && r.razer.ok === true) add('razer', 'Razer Chroma devices', '');
+  if (r.apc64 === true) add('apc64', 'Akai APC64', 'drum pad');
+  found = out; drawDevices();
+}
+function pill(name, kind, cls, off) {
+  const li = el('li', cls, name); li.tabIndex = 0;
+  if (kind) { li.append(' '); li.append(el('i', null, kind)); }
+  const x = el('button', 'x', '×'); x.type = 'button'; x.title = 'Take ' + name + ' off your list'; x.setAttribute('aria-label', x.title);
+  x.addEventListener('click', () => { off(); saveLists(); drawDevices(); said(name + ' is off your list.'); });
+  li.append(x); return li;
+}
+function drawDevices() {
+  const ul = $('devices'); ul.replaceChildren();
+  for (const [key, name, kind] of found) if (!hidden.includes(key)) ul.append(pill(name, kind, 'found', () => hidden.push(key)));
+  myList.forEach(([name, kind], i) => ul.append(pill(name, kind, 'mine', () => myList.splice(i, 1))));
+  const own = el('li', 'add own'), ob = el('button', null, '+ Add your own device'); ob.type = 'button'; ob.id = 'addDevice';
+  ob.setAttribute('aria-expanded', String(!$('addPanel').hidden)); ob.setAttribute('aria-controls', 'addPanel');
+  ob.addEventListener('click', () => openAdd($('addPanel').hidden)); own.append(ob); ul.append(own);
+  const req = el('li', 'add'), a = el('a', null, '+ Request another device');
+  a.href = 'mailto:astraonvr@gmail.com?subject=' + encodeURIComponent('DBD Survivor LED Sync: please add my device') + '&body=' + encodeURIComponent(
+    'Brand and exact model (from the box or label): \r\nWhat it is (keyboard, mouse, LED strip, lamp...): \r\nWhich app you use to change its lights: \r\nLink or photo of the model label (optional): \r\n');
+  a.title = 'Opens an email to astraonvr@gmail.com'; req.append(a); ul.append(req);
+  const back = $('addBack'); back.hidden = !hidden.length; back.textContent = 'Put back the ' + hidden.length + ' found device' + (hidden.length === 1 ? '' : 's') + ' you took off';
+}
+function showSteps() {
+  const v = $('addBrand').value, [, say, steps] = BRANDS[v];
+  $('addBrandOwn').hidden = v !== 'custom';
+  $('addSay').textContent = say;
+  $('addSteps').replaceChildren(...steps.map((s) => { const li = el('li'); li.innerHTML = s; return li; }));
+}
+function openAdd(open) {
+  $('addPanel').hidden = !open;
+  const b = $('addDevice'); if (b) b.setAttribute('aria-expanded', String(open));
+  if (open) $('addModel').focus();
+}
+(() => {
+  for (const [v, [label]] of Object.entries(BRANDS)) { const o = el('option', null, label); o.value = v; $('addBrand').append(o); }
+  for (const k of [...KINDS_OF_DEVICE, 'Custom…']) { const o = el('option', null, k); o.value = k === 'Custom…' ? 'custom' : k; $('addKind').append(o); }
+  $('addBrand').addEventListener('change', showSteps); showSteps();
+  $('addKind').addEventListener('change', () => { $('addKindOwn').hidden = $('addKind').value !== 'custom'; if (!$('addKindOwn').hidden) $('addKindOwn').focus(); });
+  $('addCancel').addEventListener('click', () => openAdd(false));
+  $('addBack').addEventListener('click', () => { hidden = []; saveLists(); drawDevices(); said('Every device the program found is back on your list.'); });
+  const text = (id, n) => $(id).value.replace(/[\u0000-\u001f]/g, '').trim().slice(0, n);
+  $('addSave').addEventListener('click', () => {
+    const model = text('addModel', 40), brandOwn = text('addBrandOwn', 24), kind = $('addKind').value === 'custom' ? text('addKindOwn', 24) : $('addKind').value;
+    if (!model) { $('addModel').focus(); said('Type the exact model first (it’s on the box or on a label on the device).'); return; }
+    const brand = $('addBrand').value === 'custom' ? brandOwn : { govee: 'Govee', razer: 'Razer', corsair: 'Corsair', apc64: 'Akai' }[$('addBrand').value];
+    const name = brand && !model.toLowerCase().startsWith(brand.toLowerCase()) ? brand + ' ' + model : model;
+    myList.push([name.slice(0, 40), kind]); saveLists(); drawDevices();
+    $('addModel').value = ''; openAdd(false); said(name + ' is on your list. Follow its steps, then press Test on any row.');
+  });
+  drawDevices(); findDevices(); setInterval(findDevices, 30000);
+})();
+// Your name in Dead by Daylight: it finds your own portrait by it (empty: the top portrait, where the game puts you).
+(() => {
+  const box = $('playerName'); if (!box) return;
+  setTimeout(async () => { const r = await ask('/sync'); if (r && r.settings && typeof r.settings.player_name === 'string') box.value = r.settings.player_name; }, 400);
+  box.addEventListener('change', async () => {
+    const v = box.value.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 40); box.value = v;
+    const r = await ask('/sync', { player_name: v });
+    said(r && r.ok ? (v ? 'Your name is saved: ' + v + '.' : 'No name: it uses the top portrait.') : offline());
+  });
+})();
+</script>
+</body>
+</html>
