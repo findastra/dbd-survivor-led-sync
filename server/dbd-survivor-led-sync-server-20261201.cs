@@ -20,7 +20,7 @@ using Windows.Storage.Streams;
 public static class DbdSurvivorLedSync
 {
     public const int Port = 38790;
-    public const string Version = "1.0.0-20261201";
+    public const string Version = "1.0.1-20261201";
     public static string PageUrl { get { return "http://127.0.0.1:" + Port + "/"; } }
     const int MaxFlashesPerSecond = 25;
     public const int MinGapMs = 16;
