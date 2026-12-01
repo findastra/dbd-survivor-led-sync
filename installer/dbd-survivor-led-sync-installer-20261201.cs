@@ -16,7 +16,7 @@ using Microsoft.Win32;
 
 static class Setup
 {
-    public const string Name = "DBD Survivor LED Sync", Version = "1.0.0", Exe = "dbd-survivor-led-sync.exe", Port = "38790";
+    public const string Name = "DBD Survivor LED Sync", Version = "1.0.1", Exe = "dbd-survivor-led-sync.exe", Port = "38790";
     public static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", Name);
     public static readonly string Shortcut = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), Name + ".lnk");
     const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\DBDSurvivorLEDSync", RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
