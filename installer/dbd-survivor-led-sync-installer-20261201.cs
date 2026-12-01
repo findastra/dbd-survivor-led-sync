@@ -1,6 +1,6 @@
-// DBD Survivor LED Sync's installer: one file people download. It carries the program inside it, installs for this
+﻿// DBD Survivor LED Sync's installer: one file people download. It carries the program inside it, installs for this
 // Windows user only (no admin), adds a Start menu shortcut and an Apps entry to uninstall it, and can start it with
-// Windows. Its window wears the program page's colours: near black, red, the yellow seizure warning.
+// Windows. Its window wears the program page's colors: near black, red, the yellow seizure warning (once, in the cover).
 using System;
 using System.Diagnostics;
 using System.Drawing;
@@ -23,9 +23,13 @@ static class Setup
     public static readonly Color Bg = Color.FromArgb(5, 5, 7), Card = Color.FromArgb(17, 18, 23), Line = Color.FromArgb(42, 44, 52),
         Ink = Color.FromArgb(242, 245, 248), Soft = Color.FromArgb(195, 204, 213), Red = Color.FromArgb(255, 59, 59), Yellow = Color.FromArgb(255, 212, 0);
 
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+
     [STAThread]
     static void Main(string[] args)
     {
+        // Sharp, full-size text on big and high-DPI screens (2026-12-01: on another PC the window was too small to read).
+        try { SetProcessDPIAware(); } catch { }
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         // --silent installs (or with --uninstall, uninstalls) with no window; --snapshot <file.png> saves a picture of the
@@ -115,10 +119,10 @@ static class Setup
 class Pill : Button
 {
     public bool Main;
-    public Pill(string text, bool main)
+    public Pill(string text, bool main, float s)
     {
         Text = text; Main = main; FlatStyle = FlatStyle.Flat; FlatAppearance.BorderSize = 0; Cursor = Cursors.Hand;
-        Font = new Font("Segoe UI", 10.5f, FontStyle.Bold); Height = 38; Width = main ? 150 : 110;
+        Font = new Font("Segoe UI", 12f, FontStyle.Bold); Height = (int)(48 * s); Width = (int)((main ? 170 : 130) * s);
         BackColor = Setup.Bg; ForeColor = main ? Color.Black : Setup.Ink; SetStyle(ControlStyles.SupportsTransparentBackColor, true);
     }
     protected override void OnPaint(PaintEventArgs e)
@@ -143,78 +147,101 @@ class Pill : Button
     }
 }
 
+// A tick box drawn like the page's: a rounded square, red with a black tick when on, sized to its text.
+class Tick : CheckBox
+{
+    public Tick(string text) { Text = text; Checked = true; Cursor = Cursors.Hand; AutoSize = false; SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true); }
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.Clear(Parent != null ? Parent.BackColor : Setup.Bg);
+        int box = Font.Height, top = (Height - box) / 2;
+        var r = new Rectangle(1, top, box - 2, box - 2);
+        using (var path = Pill.Round(r, Math.Max(2, box / 5)))
+        {
+            if (Checked) using (var b = new SolidBrush(Setup.Red)) g.FillPath(b, path);
+            using (var p = new Pen(Checked ? Setup.Red : Setup.Soft, Math.Max(1.5f, box / 14f))) g.DrawPath(p, path);
+        }
+        if (Checked)
+            using (var p = new Pen(Color.Black, Math.Max(2f, box / 8f)) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                g.DrawLines(p, new[] { new PointF(r.X + r.Width * .24f, r.Y + r.Height * .52f), new PointF(r.X + r.Width * .43f, r.Y + r.Height * .72f), new PointF(r.X + r.Width * .78f, r.Y + r.Height * .30f) });
+        var text = new Rectangle(box + box / 2, 0, Width - box - box / 2, Height);
+        TextRenderer.DrawText(g, Text, Font, text, Setup.Ink, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.WordBreak);
+    }
+}
+
 class Window : Form
 {
     readonly bool uninstall;
     readonly Label status = new Label(), title = new Label(), sub = new Label();
-    readonly CheckBox autoStart = new CheckBox(), openNow = new CheckBox();
+    readonly Tick autoStart = new Tick("Start with Windows (it waits by the clock until you play)"), openNow = new Tick("Open it when it’s installed");
     readonly Pill go, cancel;
+    readonly int barH;
     Point drag;
 
     public Window(bool uninstallMode)
     {
         uninstall = uninstallMode;
         Text = Setup.Name + (uninstall ? " · Uninstall" : " · Setup");
+        AutoScaleMode = AutoScaleMode.None;
         FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.CenterScreen; BackColor = Setup.Bg; ForeColor = Setup.Ink;
-        ClientSize = new Size(620, uninstall ? 300 : 640); DoubleBuffered = true; Font = new Font("Segoe UI", 10f);
+        DoubleBuffered = true; Font = new Font("Segoe UI", 12f);
+        // Sizes below are at 100% scaling; s grows them with the screen's scaling (fonts in points grow by themselves).
+        float s; using (var g0 = CreateGraphics()) s = g0.DpiX / 96f;
+        Func<int, int> S = v => (int)Math.Round(v * s);
+        int w = S(720), pad = S(24);
+        ClientSize = new Size(w, S(400));
         try { Icon = Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location); } catch { }
 
         // The title row, with the × to close (people can always X out).
-        var bar = new Panel { Bounds = new Rectangle(0, 0, ClientSize.Width, 40), BackColor = Setup.Bg };
-        var name = new Label { Text = Setup.Name, ForeColor = Setup.Ink, Font = new Font("Segoe UI", 10.5f, FontStyle.Bold), AutoSize = true, Location = new Point(16, 11) };
-        var x = new Label { Text = "×", ForeColor = Setup.Soft, Font = new Font("Segoe UI", 16f), Size = new Size(40, 40), TextAlign = ContentAlignment.MiddleCenter, Location = new Point(ClientSize.Width - 42, 0), Cursor = Cursors.Hand };
+        barH = S(48);
+        var bar = new Panel { Bounds = new Rectangle(1, 1, w - 2, barH - 1), BackColor = Setup.Bg };
+        var name = new Label { Text = Setup.Name, ForeColor = Setup.Ink, Font = new Font("Segoe UI", 12f, FontStyle.Bold), AutoSize = true };
+        var x = new Label { Text = "×", ForeColor = Setup.Soft, Font = new Font("Segoe UI", 18f), Size = new Size(barH, barH), TextAlign = ContentAlignment.MiddleCenter, Location = new Point(w - 2 - barH, 0), Cursor = Cursors.Hand };
         x.MouseEnter += (a, b) => { x.BackColor = Setup.Red; x.ForeColor = Color.Black; }; x.MouseLeave += (a, b) => { x.BackColor = Setup.Bg; x.ForeColor = Setup.Soft; };
         x.Click += (a, b) => Close();
         MouseEventHandler down = (a, e) => drag = e.Location, move = (a, e) => { if (e.Button == MouseButtons.Left) Location = new Point(Location.X + e.X - drag.X, Location.Y + e.Y - drag.Y); };
         bar.MouseDown += down; bar.MouseMove += move; name.MouseDown += down; name.MouseMove += move;
         bar.Controls.Add(name); bar.Controls.Add(x); Controls.Add(bar);
+        name.Location = new Point(pad, (barH - name.PreferredHeight) / 2);
 
-        int y = 44;
+        int y = barH + S(12);
         if (!uninstall)
         {
-            var pic = new PictureBox { Bounds = new Rectangle(16, y, ClientSize.Width - 32, (ClientSize.Width - 32) * 9 / 16), SizeMode = PictureBoxSizeMode.Zoom, BackColor = Setup.Bg };
-            try { pic.Image = Image.FromStream(Assembly.GetExecutingAssembly().GetManifestResourceStream("cover.png")); } catch { }
-            Controls.Add(pic); y = pic.Bottom + 14;
+            // The cover: the name, what it does and the seizure warning (docs\images\dbd-survivor-led-sync-cover-20261201.html).
+            Image cover = null;
+            try { cover = Image.FromStream(Assembly.GetExecutingAssembly().GetManifestResourceStream("cover.png")); } catch { }
+            int cw = w - 2 * pad, ch = cover != null ? cover.Height * cw / cover.Width : cw * 7 / 20;
+            var pic = new PictureBox { Bounds = new Rectangle(pad, y, cw, ch), SizeMode = PictureBoxSizeMode.Zoom, BackColor = Setup.Bg, Image = cover };
+            Controls.Add(pic); y = pic.Bottom + S(20);
         }
 
         title.Text = uninstall ? "Uninstall " + Setup.Name + "?" : Setup.Installed ? "Update " + Setup.Name : "Install " + Setup.Name;
-        title.Font = new Font("Segoe UI", 15f, FontStyle.Bold); title.ForeColor = Setup.Ink; title.AutoSize = true; title.Location = new Point(16, y); Controls.Add(title); y += 36;
+        title.Font = new Font("Segoe UI", 20f, FontStyle.Bold); title.ForeColor = Setup.Ink; title.AutoSize = true; title.Location = new Point(pad - S(3), y); Controls.Add(title);
+        y = title.Bottom + S(4);
         sub.Text = uninstall ? "Removes the program, its Start menu shortcut and its start with Windows. Your effect settings stay, in case you come back."
-            : "Your room’s lights play Dead by Daylight with you. Installs for you only, in your user folder: no admin needed. Version " + Setup.Version + ".";
-        sub.ForeColor = Setup.Soft; sub.MaximumSize = new Size(ClientSize.Width - 32, 0); sub.AutoSize = true; sub.Location = new Point(16, y); Controls.Add(sub); y = sub.Bottom + 12;
+            : "Installs for you only, in your user folder: no admin needed. Version " + Setup.Version + ".";
+        sub.ForeColor = Setup.Soft; sub.MaximumSize = new Size(w - 2 * pad, 0); sub.AutoSize = true; sub.Location = new Point(pad - S(2), y); Controls.Add(sub); y = sub.Bottom + S(16);
 
         if (!uninstall)
         {
-            // The page's yellow seizure warning.
-            var warn = new Panel { Bounds = new Rectangle(16, y, ClientSize.Width - 32, 52), BackColor = Color.FromArgb(30, 27, 6) };
-            warn.Paint += (a, e) =>
-            {
-                var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
-                using (var p = new Pen(Setup.Yellow, 1.5f)) using (var path = Pill.Round(new Rectangle(0, 0, warn.Width - 1, warn.Height - 1), 10)) g.DrawPath(p, path);
-                var tri = new[] { new PointF(30, 11), new PointF(48, 42), new PointF(12, 42) };
-                using (var b = new SolidBrush(Setup.Yellow)) g.FillPolygon(b, tri);
-                using (var p = new Pen(Color.FromArgb(17, 17, 17), 2.5f) { LineJoin = LineJoin.Round }) g.DrawPolygon(p, tri);
-                using (var b = new SolidBrush(Color.FromArgb(17, 17, 17))) { g.FillRectangle(b, 28.6f, 20, 2.8f, 12); g.FillEllipse(b, 28.2f, 34.5f, 3.6f, 3.6f); }
-                TextRenderer.DrawText(g, "Photosensitive seizure warning", new Font("Segoe UI", 10f, FontStyle.Bold), new Point(60, 8), Setup.Yellow);
-                TextRenderer.DrawText(g, "Every light in the room can strobe fast, up to 120 flashes a second.", new Font("Segoe UI", 9f), new Point(60, 27), Setup.Soft);
-            };
-            Controls.Add(warn); y = warn.Bottom + 12;
-
-            autoStart.Text = "Start with Windows (it waits by the clock until you play)"; openNow.Text = "Open it when it’s installed";
             foreach (var box in new[] { autoStart, openNow })
             {
-                box.Checked = true; box.ForeColor = Setup.Ink; box.AutoSize = true; box.Location = new Point(16, y); box.FlatStyle = FlatStyle.Flat; box.Cursor = Cursors.Hand;
-                Controls.Add(box); y += 26;
+                box.ForeColor = Setup.Ink; box.Bounds = new Rectangle(pad, y, w - 2 * pad, S(36));
+                Controls.Add(box); y += S(40);
             }
             using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")) if (Setup.Installed && (k == null || k.GetValue(Setup.Name) == null)) autoStart.Checked = false;
+            y += S(4);
         }
 
-        go = new Pill(uninstall ? "Uninstall" : Setup.Installed ? "Update" : "Install", true);
-        cancel = new Pill("Cancel", false);
-        y = Math.Max(y + 10, ClientSize.Height - 58);
-        go.Location = new Point(ClientSize.Width - 16 - go.Width, y); cancel.Location = new Point(go.Left - 10 - cancel.Width, y);
-        status.ForeColor = Setup.Soft; status.AutoSize = false; status.Bounds = new Rectangle(16, y, cancel.Left - 26, 38); status.TextAlign = ContentAlignment.MiddleLeft;
-        Controls.Add(go); Controls.Add(cancel); Controls.Add(status);
+        // What it is doing, on its own line so a long message never hides behind the buttons.
+        status.ForeColor = Setup.Soft; status.AutoSize = false; status.Bounds = new Rectangle(pad - S(2), y, w - 2 * pad, S(30)); status.TextAlign = ContentAlignment.MiddleLeft; status.AutoEllipsis = true;
+        Controls.Add(status); y = status.Bottom + S(10);
+
+        go = new Pill(uninstall ? "Uninstall" : Setup.Installed ? "Update" : "Install", true, s);
+        cancel = new Pill("Cancel", false, s);
+        go.Location = new Point(w - pad - go.Width, y); cancel.Location = new Point(go.Left - S(12) - cancel.Width, y);
+        Controls.Add(go); Controls.Add(cancel);
+        ClientSize = new Size(w, go.Bottom + pad);
         cancel.Click += (a, b) => Close();
         go.Click += (a, b) => Run();
         AcceptButton = go; CancelButton = cancel;
@@ -246,6 +273,6 @@ class Window : Form
     {
         base.OnPaint(e);
         using (var p = new Pen(Setup.Red, 1)) e.Graphics.DrawRectangle(p, 0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
-        using (var p = new Pen(Setup.Line, 1)) e.Graphics.DrawLine(p, 1, 40, ClientSize.Width - 2, 40);
+        using (var p = new Pen(Setup.Line, 1)) e.Graphics.DrawLine(p, 1, barH, ClientSize.Width - 2, barH);
     }
 }
