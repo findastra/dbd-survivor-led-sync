@@ -86,7 +86,7 @@ Under the device pills are two yellow pills: **+ Add your own device** walks you
    The installer picture is the installer's own `--snapshot docs\images\dbd-survivor-led-sync-installer-20261201.png`.
 4. **Run from source:** run `build\app\dbd-survivor-led-sync.exe`. The page uses the local port set in
    `server/dbd-survivor-led-sync-server-20261201.cs`; the program
-   listens on 127.0.0.1 only and checks Host and Origin on every request.
+   listens on this PC only and checks Host and Origin on every request.
 5. **The installer** takes `--silent` (install with no window), `--silent --no-autostart`, `--silent --uninstall`,
    and `--snapshot file.png` (a picture of its window).
 6. **Releases:** the download goes on the Releases page, never into the repo; `build/` is git-ignored.
