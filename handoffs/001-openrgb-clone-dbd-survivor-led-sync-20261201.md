@@ -7,7 +7,7 @@ going to use OpenRGB." This card says what is here and safe to copy. Copy from `
 
 - **The app:** `server/dbd-survivor-led-sync-server-20261201.cs` (+ `server/dbd-survivor-led-sync-hits-20261201.cs`) is
   one .NET Framework 4 program, built with Windows' own `csc.exe` (`server/build-dbd-survivor-led-sync-20261201.ps1`).
-  It serves its page at `http://127.0.0.1:38790/` (this PC only), sits by the clock, and drives the lights.
+  It serves its page on a local port (this PC only), sits by the clock, and drives the lights.
 - **How it sees the game:** screen reading only (Windows' own text recognition plus shapes in `server/data/*.json`),
   never the game's memory, so it is safe with Easy Anti-Cheat. Keep it that way in the clone.
 - **The page:** `dbd-survivor-led-sync-20261201.html`: Automatic / On / Off, the effects chart (colour, pattern, Hz,
@@ -22,7 +22,7 @@ going to use OpenRGB." This card says what is here and safe to copy. Copy from `
 
 ## Traps
 
-- **Two programs on one set of lights fight.** On Astra's PC, Light Hive's own server (findastra/rgbee, port 38780)
+- **Two programs on one set of lights fight.** On Astra's PC, Light Hive's own server (findastra/rgbee)
   drives the same lights; don't run this app or a clone at the same time as it.
 - `PROGRAM_FOLDER` was once used without being defined and the page's whole devices script died (fixed in #1). If you
   rename things, open the page and check the pills render.
