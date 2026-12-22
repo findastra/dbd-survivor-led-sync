@@ -22,8 +22,8 @@ and 16:9, and lights it can reach: Govee, Razer Chroma, Corsair iCUE or an Akai 
    `dbd-survivor-led-sync-setup-20261201.exe` and open it. Windows may say **Windows protected your PC**, because the
    program is new and not signed: click **More info**, then **Run anyway** ([Quirk 2](#quirks)).
 2. Click **Install**. It installs for you only, in your user folder, with no admin needed.
-3. Its page opens in your browser at **http://127.0.0.1:38790/**. Later, open it from the Start menu or double-click
-   its icon by the clock. Opening the page's `.html` file directly jumps to that address while the program runs.
+3. Its page opens in your browser, on this PC only. Later, open it from the Start menu or double-click
+   its icon by the clock. Opening the page's `.html` file directly jumps to the program's page while the program runs.
 4. To uninstall: Windows **Settings → Apps → Installed apps → DBD Survivor LED Sync → Uninstall**.
 
 ## The Page
@@ -84,8 +84,9 @@ Under the device pills are two yellow pills: **+ Add your own device** walks you
 3. **Pictures:** `installer\make-dbd-survivor-led-sync-cover-20261201.ps1` remakes the cover from
    `docs\images\dbd-survivor-led-sync-cover-20261201.html` with Edge (rebuild afterwards: the installer carries it).
    The installer picture is the installer's own `--snapshot docs\images\dbd-survivor-led-sync-installer-20261201.png`.
-4. **Run from source:** run `build\app\dbd-survivor-led-sync.exe`. The page is `http://127.0.0.1:38790/`; the program
-   listens on 127.0.0.1 only and checks Host and Origin on every request.
+4. **Run from source:** run `build\app\dbd-survivor-led-sync.exe`. The page uses the local port set in
+   `server/dbd-survivor-led-sync-server-20261201.cs`; the program
+   listens on this PC only and checks Host and Origin on every request.
 5. **The installer** takes `--silent` (install with no window), `--silent --no-autostart`, `--silent --uninstall`,
    and `--snapshot file.png` (a picture of its window).
 6. **Releases:** the download goes on the Releases page, never into the repo; `build/` is git-ignored.
